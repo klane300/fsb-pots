@@ -144,4 +144,12 @@ t('hand cuts and reinstatements', () => {
   const r2 = LP.runSurvivor(['a','b','c'], [0,1,2], (id,g) => id === 'c' && g === 0 ? 0 : sc(m)(id,g), 'manual', 1, [{ c: 'out' }]);
   assert.ok(!r2.rounds[0].pending); assert.deepStrictEqual(r2.rounds[0].out, ['c']);
 });
+
+t('high game paid every game', () => {
+  const s = { bowlers: [{ id: 'a' }, { id: 'b' }, { id: 'c' }], rounding: 5, scores: { a: [200, 150, 190], b: [180, 210, 170], c: [150, 160, 230] } };
+  const r = LP.computePot(s, { id: 'x', type: 'highGame', mode: 'perGame', games: [0, 1, 2], entry: 10, entrants: ['a', 'b', 'c'] });
+  assert.strictEqual(r.pool, 30); assert.deepStrictEqual(r.amounts, [5, 5]);
+  assert.deepStrictEqual(r.pay, { a: 10, b: 10, c: 10 });
+  assert.strictEqual(r.remainder, 0); assert.ok(r.complete);
+});
 console.log('All ' + pass + ' engine checks passed');

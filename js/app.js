@@ -399,6 +399,9 @@
         ${adm ? `<button class="btn btn-xs btn-danger" data-act="del-pot" data-i="${i}">Remove</button>` : ''}</div>`;
     h += `<div class="grid2"><div class="field"><span>Entry ($${p.type === 'brackets' ? ' per bracket' : ''})</span><input type="number" id="p-entry-${p.id}" data-ch="pot" data-i="${i}" data-k="entry" value="${p.entry}" ${dis} /></div>`;
     if (p.type !== 'brackets') h += `<div class="field"><span>Payout % by place</span><input type="text" id="p-pcts-${p.id}" data-ch="pot" data-i="${i}" data-k="pcts" value="${r.pcts.join('/')}" ${dis} /></div>`;
+    if (p.type === 'highGame' && p.games.length > 1) h += `<div class="field"><span>Pays</span><select id="p-mode-${p.id}" data-ch="pot" data-i="${i}" data-k="mode" ${dis}>
+        <option value="best" ${p.mode !== 'perGame' ? 'selected' : ''}>Best single game in the set</option>
+        <option value="perGame" ${p.mode === 'perGame' ? 'selected' : ''}>Every game (${p.games.length} pots)</option></select></div>`;
     if (p.type === 'survivor') {
       h += `<div class="field"><span>Cut after each game</span><select id="p-cut-${p.id}" data-ch="pot" data-i="${i}" data-k="cut" ${dis}>
         ${[['auto', 'Auto — half when big, 1–2 when small'], ['half', 'Bottom half'], ['1', 'Lowest 1'], ['2', 'Lowest 2'], ['3', 'Lowest 3'], ['manual', 'By hand only']].map(([v, l]) => `<option value="${v}" ${String(p.cut || 'auto') === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>`;
@@ -406,7 +409,7 @@
     }
     h += `</div>`;
     if (p.type !== 'brackets') {
-      h += `<div class="xs muted mt8">Pays ${r.amounts.map(fmt).join(' / ')}${r.remainder ? ` · ${fmt(r.remainder)} left after rounding` : ''}</div>`;
+      h += `<div class="xs muted mt8">Pays ${r.amounts.map(fmt).join(' / ')}${r.perGame ? ' each game' : ''}${r.remainder ? ` · ${fmt(r.remainder)} left after rounding` : ''}</div>`;
       h += `<div class="row mt12 mb8"><span class="small grow">Entered: <b>${p.entrants.length}</b> of ${s.bowlers.length}</span>${adm ? `<button class="btn btn-xs" data-act="ent-all" data-i="${i}">Everyone</button><button class="btn btn-xs" data-act="ent-none" data-i="${i}">Clear</button>` : ''}</div>`;
       h += `<div class="chips">` + s.bowlers.map(b => {
         const on = p.entrants.indexOf(b.id) >= 0;
@@ -583,8 +586,9 @@
     R.pots.forEach(r => {
       const p = r.pot;
       h += `<div class="card"><div class="pot-head"><div class="grow"><div class="pot-name">${esc(p.name)}</div>
-        <div class="xs muted">${TYPE_LABEL[p.type]} · ${gamesLabel(p.games)} · pool ${fmt(r.pool)} · pays ${r.amounts.map(fmt).join(' / ') || '—'}</div></div>${status(r)}</div>`;
-      if (p.type === 'highGame') h += placesTable(r.places, 'Best game');
+        <div class="xs muted">${TYPE_LABEL[p.type]} · ${gamesLabel(p.games)} · pool ${fmt(r.pool)} · pays ${r.amounts.map(fmt).join(' / ') || '—'}${r.perGame ? ' each game' : ''}</div></div>${status(r)}</div>`;
+      if (p.type === 'highGame' && r.perGame) r.perGame.forEach(gr => { h += `<div class="set-label">Game ${gr.game + 1} · ${r.amounts.map(fmt).join(' / ')} ${gr.complete ? '' : '<span class="badge b-warn">In progress</span>'}</div>` + placesTable(gr.places, 'G' + (gr.game + 1)); });
+      else if (p.type === 'highGame') h += placesTable(r.places, 'Best game');
       else if (p.type === 'highSeries') h += placesTable(r.places, 'Series');
       else if (p.type === 'survivor') h += survivorBody(r, r.amounts, 'w:' + App.s.pots.indexOf(p === r.pot ? App.s.pots.find(x => x.id === p.id) : p));
       else h += bracketsBody(r);
@@ -736,6 +740,7 @@
         if (k === 'name') p.name = el.value.trim() || p.name;
         else if (k === 'entry') p.entry = Math.max(0, Number(el.value) || 0);
         else if (k === 'cut') p.cut = el.value;
+        else if (k === 'mode') p.mode = el.value;
         else if (k === 'bigField') p.bigField = Math.max(3, parseInt(el.value, 10) || 8);
         else if (k === 'pcts') { const v = parsePcts(el.value); p.pcts = v; const t = v.reduce((a, b) => a + b, 0); if (v.length && t !== 100) toast('Places add up to ' + t + '%'); }
       });

@@ -21,6 +21,7 @@
   // Split a pool by percentages, each place rounded to `step` dollars.
   LP.splitAmounts = function (pool, pcts, step) {
     const amounts = pcts.map(p => roundTo(pool * p / 100, step));
+    while (amounts.length > 1 && amounts[amounts.length - 1] <= 0) amounts.pop(); // no $0 places
     return { amounts, remainder: Math.round((pool - sum(amounts)) * 100) / 100 };
   };
 
@@ -387,7 +388,20 @@
     out.pcts = pcts; out.amounts = split.amounts; out.remainder = split.remainder;
     const allIn = id => games.every(g => has(score(id, g)));
 
-    if (pot.type === 'highGame') {
+    if (pot.type === 'highGame' && pot.mode === 'perGame') {
+      // One high-game pot per game: the pool splits evenly across the games.
+      const per = LP.splitAmounts(out.pool / games.length, pcts, step);
+      out.amounts = per.amounts;
+      out.remainder = Math.round((out.pool - sum(per.amounts) * games.length) * 100) / 100;
+      out.perGame = games.map(g => {
+        const list = entrants.map(id => ({ id, score: score(id, g) }));
+        return Object.assign({ game: g, complete: entrants.length > 0 && list.every(x => has(x.score)) }, LP.payPlaces(list, per.amounts));
+      });
+      out.pay = {};
+      out.perGame.forEach(r => Object.keys(r.pay).forEach(id => { out.pay[id] = (out.pay[id] || 0) + r.pay[id]; }));
+      out.places = [];
+      out.complete = out.perGame.every(r => r.complete);
+    } else if (pot.type === 'highGame') {
       // Best single game inside the pot's games.
       const best = id => Math.max.apply(null, games.map(g => score(id, g)));
       const r = LP.payPlaces(entrants.map(id => ({ id, score: best(id) })), split.amounts);
