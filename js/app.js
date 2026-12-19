@@ -183,6 +183,13 @@
     renderHeader();
     $('main').innerHTML = App.sid ? renderSession() : renderHome();
     renderNav();
+    // Survivor ladders open scrolled to the latest round; keep any scroll the user did.
+    App.svScroll = App.svScroll || {};
+    document.querySelectorAll('.sv-wrap').forEach(w => {
+      const k = w.dataset.sk;
+      w.scrollLeft = k in App.svScroll ? App.svScroll[k] : w.scrollWidth;
+      w.addEventListener('scroll', () => { App.svScroll[k] = w.scrollLeft; }, { passive: true });
+    });
     if (keep) {
       const el = $(keep.id);
       if (el) {
@@ -512,26 +519,50 @@
   const status = r => r.complete ? `<span class="badge b-win">Final</span>` : `<span class="badge b-warn">In progress</span>`;
   // ref: 'n:<survivor index>' for Nationals, 'w:<pot index>' for weekend pots
   function survivorBody(r, amounts, ref) {
-    let h = '';
+    // Elimination ladder: one column per game, ranked by that game's score,
+    // dashed cut line under the survivors, cut bowlers in red below it.
     const run = r.run, adm = isAdmin(), sc = LP.scoreFn(App.s);
+    const games = r.games || (r.pot && r.pot.games) || [];
     const ov = k => { const o = ref[0] === 'n' ? App.s.nationals.svOverrides[+ref.slice(2)] : App.s.pots[+ref.slice(2)].overrides; return (o && o[k]) || {}; };
+    const cols = [];
+    const rowHtml = (id, g, cls, k, extra) => {
+      const tap = adm && k != null ? ` data-act="sv-toggle" data-ref="${ref}" data-r="${k}" data-id="${id}" title="${cls === 'out' ? 'Tap to keep in' : 'Tap to cut'}"` : '';
+      return `<div class="sv-r ${cls}${tap ? ' tap' : ''}"${tap}><span class="nm">${esc(nameOf(id))}</span>${extra || ''}<span class="sc">${sc(id, g) || '—'}</span></div>`;
+    };
     run.rounds.forEach((rd, k) => {
-      if (rd.pending) h += `<div class="small mb8">After G${rd.game + 1}: <span class="muted">waiting on ${rd.missing.length} score${rd.missing.length === 1 ? '' : 's'} (${rd.missing.slice(0, 6).map(id => esc(nameOf(id))).join(', ')}${rd.missing.length > 6 ? '…' : ''})</span></div>`;
-      else h += `<div class="small mb8">After G${rd.game + 1}: ${rd.out.length ? `<span class="bad">out — ${rd.out.map(id => esc(nameOf(id))).join(', ')}</span>` : '<span class="muted">nobody cut</span>'} · <span class="muted">${rd.alive.length - rd.out.length} left</span></div>`;
-      if (adm) {
-        const o = ov(k);
-        const list = rd.alive.slice().sort((a, b) => sc(b, rd.game) - sc(a, rd.game));
-        h += `<div class="chips mb8">` + list.map(id => {
-          const out = rd.out.indexOf(id) >= 0, hand = !!o[id];
-          return `<span class="chip pick ${out ? '' : 'on'}" style="${out ? 'border-color:rgba(245,90,90,.5);opacity:.75' : ''}" data-act="sv-toggle" data-ref="${ref}" data-r="${k}" data-id="${id}" title="${out ? 'Tap to keep in' : 'Tap to cut'}">${out ? '✕ ' : ''}${esc(nameOf(id))} <span class="muted">${sc(id, rd.game) || '—'}</span>${hand ? ' <span class="xs" style="color:var(--warning)">hand</span>' : ''}</span>`;
-        }).join('') + `</div>`;
+      const o = ov(k);
+      const sorted = rd.alive.slice().sort((a, b) => sc(b, rd.game) - sc(a, rd.game));
+      const tag = id => o[id] ? `<span class="hand">hand</span>` : '';
+      let body;
+      if (rd.pending) {
+        body = sorted.map(id => rowHtml(id, rd.game, rd.missing.indexOf(id) >= 0 ? 'wait' : '', k, tag(id))).join('');
+      } else {
+        const stay = sorted.filter(id => rd.out.indexOf(id) < 0), out = sorted.filter(id => rd.out.indexOf(id) >= 0);
+        body = stay.map(id => rowHtml(id, rd.game, '', k, tag(id))).join('') +
+          (out.length ? `<div class="sv-cut">cut</div>` + out.map(id => rowHtml(id, rd.game, 'out', k, tag(id))).join('') : '');
       }
+      const head = rd.pending ? `<span class="muted">waiting on ${rd.missing.length}</span>` : `${rd.alive.length} → ${rd.alive.length - rd.out.length}`;
+      cols.push(`<div class="sv-col"><div class="sv-h"><b>G${rd.game + 1}</b><span>${head}</span></div>${body}</div>`);
     });
-    if (adm && run.rounds.length) h += `<div class="xs muted mb8">Tap a bowler to cut or keep them in by hand. Tap again to go back to the automatic cut.</div>`;
+    // Games not reached yet
+    const reached = run.rounds.length + (run.finalists ? 1 : 0);
+    games.slice(reached).forEach(g => {
+      cols.push(`<div class="sv-col later"><div class="sv-h"><b>G${g + 1}</b><span>${g === games[games.length - 1] ? 'final' : 'upcoming'}</span></div><div class="sv-r"><span class="nm muted">—</span></div></div>`);
+    });
+    // Final
     if (run.finalists) {
-      h += `<div class="set-label">G${run.finalGame + 1} final — ${run.finalists.length} bowler${run.finalists.length === 1 ? '' : 's'} · pays ${amounts.map(fmt).join(' / ')}</div>`;
-      h += r.places.length ? placesTable(r.places, 'G' + (run.finalGame + 1)) : `<div class="small muted">${run.finalists.map(id => esc(nameOf(id))).join(', ')}</div>`;
+      const g = run.finalGame;
+      const payOf = id => { const pl = r.places.find(p => p.ids.indexOf(id) >= 0); return pl ? pl : null; };
+      const sorted = run.finalists.slice().sort((a, b) => sc(b, g) - sc(a, g));
+      const body = sorted.map(id => {
+        const pl = payOf(id);
+        const extra = pl ? `<span class="badge b-win">${fmt(pl.each)}</span>` : '';
+        return `<div class="sv-r ${pl ? 'win' : ''}"><span class="nm">${pl ? (pl.ids.length > 1 ? 'T-' : '') + placeName(pl.place) + ' ' : ''}${esc(nameOf(id))}</span>${extra}<span class="sc">${sc(id, g) || '—'}</span></div>`;
+      }).join('');
+      cols.push(`<div class="sv-col final"><div class="sv-h"><b>G${g + 1} final</b><span>pays ${amounts.map(fmt).join(' / ')}</span></div>${body}</div>`);
     }
+    let h = `<div class="sv-wrap" data-sk="${ref}"><div class="sv-ladder">${cols.join('')}</div></div>`;
+    if (adm && run.rounds.length) h += `<div class="xs muted mt8">Tap a bowler to cut or keep them in by hand. Tap again to go back to the automatic cut.</div>`;
     return h;
   }
 
