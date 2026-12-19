@@ -182,6 +182,7 @@
       ? { id: act.id, value: act.value, start: act.selectionStart, end: act.selectionEnd } : null;
     renderHeader();
     $('main').innerHTML = App.sid ? renderSession() : renderHome();
+    $('main').className = 'main' + (App.sid && App.view === 'pots' ? ' wide' : ''); // pots get the full desktop width
     renderNav();
     // Survivor ladders open scrolled to the latest round; keep any scroll the user did.
     App.svScroll = App.svScroll || {};
@@ -527,7 +528,7 @@
     const cols = [];
     const rowHtml = (id, g, cls, k, extra) => {
       const tap = adm && k != null ? ` data-act="sv-toggle" data-ref="${ref}" data-r="${k}" data-id="${id}" title="${cls === 'out' ? 'Tap to keep in' : 'Tap to cut'}"` : '';
-      return `<div class="sv-r ${cls}${tap ? ' tap' : ''}"${tap}><span class="nm">${esc(nameOf(id))}</span>${extra || ''}<span class="sc">${sc(id, g) || '—'}</span></div>`;
+      return `<div class="sv-r ${cls}${tap ? ' tap' : ''}"${tap}><span class="nm" title="${esc(nameOf(id))}">${esc(nameOf(id))}</span>${extra || ''}<span class="sc">${sc(id, g) || '—'}</span></div>`;
     };
     run.rounds.forEach((rd, k) => {
       const o = ov(k);
