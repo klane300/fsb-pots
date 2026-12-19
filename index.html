@@ -3,10 +3,10 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-<meta name="theme-color" content="#0c0e14" />
+<meta name="theme-color" content="#3a2414" />
 <title>Lane Pots</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700&family=Righteous&display=swap" rel="stylesheet" />
 <style>
 :root{
   --bg:#0c0e14; --surface:#13161f; --surface2:#1c2030; --surface3:#242840;
@@ -185,6 +185,52 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px;}
 .sv-r .hand{font-size:10px;color:var(--warning);text-transform:uppercase;letter-spacing:.04em;}
 .sv-cut{border-top:2px dashed var(--danger);margin:2px 0 0;padding:1px 8px;font-size:10px;color:var(--danger);text-transform:uppercase;letter-spacing:.08em;}
 @media (max-width:420px){ .hero h1{font-size:36px;} .tbl td input[type=number]{width:56px;} .tbl td select.tenth{width:56px;} }
+
+/* ═══ Theme: B4 broadcast (black + electric blue) with G4 lane-wood title bar ═══ */
+:root{
+  --bg:#05070c; --surface:#0e1320; --surface2:#0a0f1a; --surface3:#18213a;
+  --border:#1f2a40; --accent:#2f7bff; --accent2:#7fb0ff; --gold:#ffc23d;
+  --danger:#ff5a5f; --success:#3ddc84; --warning:#ffd23f;
+  --text:#eef2fa; --muted:#8693ad; --r:6px;
+  --display:'Oswald',system-ui,sans-serif; --body:'Inter',system-ui,sans-serif; --title:'Righteous',system-ui,sans-serif;
+}
+body{font-size:14.5px;}
+.hdr{background:repeating-linear-gradient(90deg,#3a2414 0 22px,#4a2e19 22px 24px,#3a2414 24px 46px),#3a2414;border-bottom:2px solid var(--gold);box-shadow:0 0 18px rgba(255,194,61,.45);}
+.hdr-title{font-family:var(--title);font-weight:400;letter-spacing:.02em;color:#fff1e6;text-shadow:0 0 12px rgba(255,194,61,.8);}
+.hdr-title span{color:var(--gold);}
+.hdr-sub{color:#e3c7b1;text-shadow:none;font-family:var(--body);}
+.hdr .btn{background:rgba(0,0,0,.35);border-color:rgba(255,194,61,.35);color:#fff1e6;}
+.hdr .btn:hover{border-color:var(--gold);background:rgba(0,0,0,.5);}
+.hdr .btn-ghost{border-color:transparent;}
+.hero h1{font-family:var(--title);font-weight:400;color:#fff1e6;text-shadow:0 0 16px rgba(255,194,61,.7);}
+.hero h1 span{color:var(--gold);}
+.card{border-left:4px solid var(--accent);}
+.card-title{color:var(--text);letter-spacing:.06em;font-size:15px;}
+.pot-name,.card h2{text-transform:uppercase;letter-spacing:.04em;}
+.btn,input[type=text],input[type=number],input[type=password],input[type=tel],select{border-radius:5px;}
+.btn-accent{color:#fff;}
+.btn-accent:hover{background:#1f66e6;border-color:#1f66e6;}
+.tabs{border-radius:6px;background:var(--surface2);}
+.tab{border-radius:4px;font-weight:600;}
+.tab.active{color:#fff;}
+.b-win{background:#d7dde8;color:#0b0f18;border:1px solid #d7dde8;}
+.b-final{background:var(--accent);color:#fff;border:1px solid var(--accent);}
+.b-acc{background:rgba(255,194,61,.14);color:var(--gold);border:1px solid rgba(255,194,61,.4);}
+.b-info{background:rgba(47,123,255,.14);color:var(--accent2);border:1px solid rgba(47,123,255,.35);}
+.sb{display:inline-block;background:#000;color:#eef2fa;font-family:var(--display);font-size:16px;letter-spacing:.06em;padding:1px 7px;border-radius:3px;min-width:44px;}
+.mv.acc,.acc{color:var(--accent2);}
+.choice label:has(input:checked){border-color:var(--accent);background:rgba(47,123,255,.1);}
+.chip.on{border-color:rgba(47,123,255,.6);background:rgba(47,123,255,.14);}
+.nav{background:#0b0f18;}
+.ni.active{color:var(--accent);}
+.mystery-num{color:var(--accent2);}
+.bk-p.w,.pair .w{color:#fff;font-weight:700;background:rgba(47,123,255,.22);}
+.sv-col.final{border-color:var(--accent);}
+.sv-col.final .sv-h b{color:var(--accent2);}
+.sv-r.win{color:#fff;font-weight:700;}
+.sv-r.win .badge{margin-left:auto;}
+.metric{border-left:3px solid var(--accent);border-radius:4px;}
+label.chk input{accent-color:var(--accent);}
 </style>
 </head>
 <body>

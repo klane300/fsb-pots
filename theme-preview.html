@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Lane Pots theme preview</title>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700&family=Righteous&family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet" />
+<style>
+  body{margin:0;background:#050608;color:#ddd;font-family:Inter,system-ui,sans-serif;}
+  .page-h{max-width:1280px;margin:0 auto;padding:22px 16px 6px;}
+  .page-h h1{margin:0;font-size:22px;color:#fff;}
+  .page-h p{margin:6px 0 0;color:#8a8f9c;font-size:14px;}
+  .row{display:flex;gap:22px;justify-content:center;flex-wrap:wrap;padding:16px;}
+  .col{width:380px;max-width:100%;}
+  .label{font-size:13px;color:#aab;margin:0 0 8px;display:flex;justify-content:space-between;}
+  .label b{color:#fff;font-size:16px;}
+  .phone{border-radius:26px;overflow:hidden;border:1px solid #2a2d36;box-shadow:0 20px 50px rgba(0,0,0,.6);}
+
+  /* ── shared structure ── */
+  .app{background:var(--bg);color:var(--text);font-family:var(--body);min-height:760px;position:relative;padding-bottom:70px;}
+  .hdr{display:flex;align-items:center;gap:10px;padding:14px 16px;background:var(--hdr);border-bottom:1px solid var(--line);}
+  .hdr .t{flex:1;}
+  .hdr .t b{display:block;font-family:var(--head);font-size:21px;letter-spacing:var(--headls);text-transform:var(--headtt);color:var(--text);}
+  .hdr .t span{font-size:12px;color:var(--muted);}
+  .pill{font-size:11px;font-weight:600;padding:3px 9px;border-radius:99px;background:var(--pillbg);color:var(--pill);border:1px solid var(--pillbd);}
+  .live{display:inline-flex;align-items:center;gap:5px;}
+  .live i{width:7px;height:7px;border-radius:50%;background:var(--ok);display:inline-block;}
+  .tabs{display:flex;gap:4px;margin:12px 14px 0;padding:4px;background:var(--tabbg);border-radius:var(--rs);}
+  .tab{flex:1;text-align:center;padding:7px 4px;font-size:12px;font-weight:600;color:var(--muted);border-radius:calc(var(--rs) - 3px);}
+  .tab.on{background:var(--acc);color:var(--onacc);}
+  .card{margin:12px 14px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;}
+  .ct{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;}
+  .ct b{font-family:var(--head);font-size:18px;letter-spacing:var(--headls);text-transform:var(--headtt);}
+  .sub{font-size:12px;color:var(--muted);margin-bottom:10px;}
+  .lb{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line);}
+  .lb:first-of-type{border-top:none;}
+  .pos{width:26px;height:26px;border-radius:var(--posr);display:grid;place-items:center;font-family:var(--num);font-size:14px;font-weight:700;background:var(--posbg);color:var(--pos);}
+  .lb.p1 .pos{background:var(--acc);color:var(--onacc);}
+  .nm{flex:1;font-weight:600;font-size:14px;}
+  .sc{font-family:var(--num);font-size:18px;font-weight:700;min-width:42px;text-align:right;}
+  .money{font-family:var(--num);font-size:13px;font-weight:700;padding:3px 8px;border-radius:var(--rs);background:var(--moneybg);color:var(--money);}
+  .status{display:flex;gap:8px;align-items:center;margin:12px 14px 0;padding:10px 12px;border-radius:var(--rs);background:var(--statbg);color:var(--stat);font-size:13px;border:1px solid var(--statbd);}
+  /* bracket */
+  .bk{display:grid;grid-template-columns:1fr 1fr .9fr;gap:12px;}
+  .bc{display:flex;flex-direction:column;justify-content:space-around;gap:6px;}
+  .m{background:var(--slot);border:1px solid var(--line);border-radius:var(--rs);font-size:12px;overflow:hidden;}
+  .m div{display:flex;justify-content:space-between;padding:4px 7px;}
+  .m div + div{border-top:1px solid var(--line);}
+  .m .w{color:var(--win);font-weight:700;background:var(--winbg);}
+  .m .l{opacity:.45;}
+  .m span:last-child{font-family:var(--num);}
+  .bh{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);text-align:center;margin-bottom:4px;}
+  /* ladder */
+  .lad{display:flex;gap:6px;}
+  .lc{flex:1;background:var(--slot);border:1px solid var(--line);border-radius:var(--rs);overflow:hidden;font-size:12px;}
+  .lc.f{border-color:var(--acc);flex:1.25;}
+  .lc .h{padding:5px 7px;border-bottom:1px solid var(--line);font-family:var(--head);font-size:13px;display:flex;justify-content:space-between;text-transform:var(--headtt);}
+  .lc.f .h{color:var(--acc);}
+  .lc .r{display:flex;justify-content:space-between;padding:4px 7px;}
+  .lc .r span:last-child{font-family:var(--num);}
+  .lc .cut{border-top:2px dashed var(--bad);font-size:9px;color:var(--bad);padding:1px 7px;letter-spacing:.1em;}
+  .lc .o{color:var(--bad);opacity:.7;text-decoration:line-through;}
+  .lc .g{color:var(--win);font-weight:700;}
+  .nav{position:absolute;left:0;right:0;bottom:0;display:flex;background:var(--hdr);border-top:1px solid var(--line);}
+  .nav div{flex:1;text-align:center;padding:9px 0 11px;font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);}
+  .nav div.on{color:var(--acc);}
+  .nav i{display:block;font-style:normal;font-size:18px;margin-bottom:2px;}
+
+  /* ── 1. Broadcast ── */
+  .t-broadcast{--bg:#070b16;--hdr:#0c1426;--card:#0f1930;--slot:#0a1222;--line:#1f2c4a;--text:#f2f5fb;--muted:#7f8db0;
+    --acc:#e63946;--onacc:#fff;--ok:#3ddc84;--bad:#ff5a5f;--win:#ffffff;--winbg:rgba(230,57,70,.22);
+    --money:#0c1426;--moneybg:#ffd23f;--pos:#c9d3ea;--posbg:#1a2747;--posr:4px;
+    --pill:#fff;--pillbg:#e63946;--pillbd:#e63946;--tabbg:#0a1222;--statbg:rgba(255,210,63,.08);--stat:#ffd23f;--statbd:rgba(255,210,63,.3);
+    --r:6px;--rs:4px;--head:'Oswald',sans-serif;--headls:.04em;--headtt:uppercase;--body:'Inter',sans-serif;--num:'Oswald',sans-serif;}
+  .t-broadcast .hdr{background:linear-gradient(90deg,#0c1426 0%,#0c1426 70%,#e63946 70%,#e63946 72%,#0c1426 72%);}
+  .t-broadcast .card{border-left:4px solid var(--acc);}
+  .t-broadcast .sc{background:#000;color:#ffd23f;padding:2px 6px;border-radius:3px;font-size:16px;letter-spacing:.06em;}
+
+  /* ── 2. Modern clean ── */
+  .t-modern{--bg:#0e0f13;--hdr:#0e0f13;--card:#16171d;--slot:#1c1d24;--line:#26272f;--text:#ececf1;--muted:#8b8d98;
+    --acc:#5b8cff;--onacc:#fff;--ok:#34d399;--bad:#f87171;--win:#34d399;--winbg:rgba(52,211,153,.08);
+    --money:#34d399;--moneybg:rgba(52,211,153,.12);--pos:#9a9cab;--posbg:#22232b;--posr:50%;
+    --pill:#c7d4ff;--pillbg:rgba(91,140,255,.14);--pillbd:transparent;--tabbg:#16171d;--statbg:#16171d;--stat:#b9bbc6;--statbd:#26272f;
+    --r:18px;--rs:10px;--head:'Inter',sans-serif;--headls:-.01em;--headtt:none;--body:'Inter',sans-serif;--num:'Inter',sans-serif;}
+  .t-modern .hdr{border-bottom:none;padding-top:18px;}
+  .t-modern .card{box-shadow:0 1px 0 rgba(255,255,255,.03) inset;}
+  .t-modern .ct b{font-weight:700;font-size:17px;}
+  .t-modern .sc{font-weight:600;font-variant-numeric:tabular-nums;}
+
+  /* ── 3. Alley glow ── */
+  .t-glow{--bg:#0b0716;--hdr:#120b24;--card:#140d29;--slot:#1b1236;--line:#2c1f52;--text:#f5f0ff;--muted:#9d8fc4;
+    --acc:#22e3ff;--onacc:#0b0716;--ok:#22e3ff;--bad:#ff3ea5;--win:#22e3ff;--winbg:rgba(34,227,255,.1);
+    --money:#0b0716;--moneybg:#ffb547;--pos:#d9ccff;--posbg:#24184a;--posr:8px;
+    --pill:#ff3ea5;--pillbg:rgba(255,62,165,.12);--pillbd:rgba(255,62,165,.5);--tabbg:#120b24;--statbg:rgba(255,62,165,.08);--stat:#ff8fcf;--statbd:rgba(255,62,165,.35);
+    --r:14px;--rs:8px;--head:'Righteous',sans-serif;--headls:.02em;--headtt:none;--body:'Barlow',sans-serif;--num:'Barlow Condensed',sans-serif;}
+  .t-glow .hdr{background:repeating-linear-gradient(90deg,#3a2414 0 22px,#4a2e19 22px 24px,#3a2414 24px 46px),#3a2414;border-bottom:2px solid #22e3ff;box-shadow:0 0 18px rgba(34,227,255,.45);}
+  .t-glow .hdr .t b{text-shadow:0 0 12px rgba(34,227,255,.8);}
+  .t-glow .card{box-shadow:0 0 0 1px rgba(34,227,255,.12),0 0 24px rgba(124,58,237,.18);}
+  .t-glow .tab.on{box-shadow:0 0 14px rgba(34,227,255,.7);}
+  .t-glow .lc.f{box-shadow:0 0 14px rgba(34,227,255,.35);}
+  .t-glow .sc{color:#ffb547;text-shadow:0 0 8px rgba(255,181,71,.5);}
+</style>
+</head>
+<body>
+<div class="page-h">
+  <h1>Lane Pots — pick a look</h1>
+  <p>Same screen, same data, three styles. All dark. Tell me which one (or mix parts, like “glow colors with the modern layout”).</p>
+</div>
+<div class="row" id="row"></div>
+<script>
+const themes = [
+  ['t-broadcast', '1 · Pro sports broadcast', 'Scoreboard numbers, bold uppercase, red + gold'],
+  ['t-modern', '2 · Modern clean app', 'Calm, rounded, lots of space, one blue accent'],
+  ['t-glow', '3 · Bowling alley glow', 'Neon cyan/magenta/amber, lane-wood header']
+];
+const screen = `
+  <div class="hdr"><div class="t"><b>Rockford Doubles</b><span>Weekend · 24 bowlers</span></div><span class="pill live"><i></i>Live</span></div>
+  <div class="tabs"><div class="tab">Set 1</div><div class="tab on">Set 2</div><div class="tab">Set 3</div></div>
+  <div class="status">⏳ Waiting on Game 5 — 6 scores left</div>
+  <div class="card">
+    <div class="ct"><b>High game — Set 1</b><span class="pill">Final</span></div>
+    <div class="sub">Pool $120 · pays $85 / $35</div>
+    <div class="lb p1"><span class="pos">1</span><span class="nm">Kyle Lane</span><span class="sc">268</span><span class="money">$85</span></div>
+    <div class="lb"><span class="pos">2</span><span class="nm">Ann Smith</span><span class="sc">257</span><span class="money">$35</span></div>
+    <div class="lb"><span class="pos">3</span><span class="nm">Bob Jones</span><span class="sc">245</span><span class="money" style="opacity:0">—</span></div>
+  </div>
+  <div class="card">
+    <div class="ct"><b>Bracket #1</b><span class="pill">G3 next</span></div>
+    <div class="bk" style="margin-top:8px">
+      <div><div class="bh">G1</div><div class="bc">
+        <div class="m"><div class="w"><span>Kyle L.</span><span>236</span></div><div class="l"><span>Cara D.</span><span>201</span></div></div>
+        <div class="m"><div class="l"><span>Dan H.</span><span>188</span></div><div class="w"><span>Eve K.</span><span>214</span></div></div>
+      </div></div>
+      <div><div class="bh">G2</div><div class="bc"><div class="m"><div class="w"><span>Kyle L.</span><span>247</span></div><div class="l"><span>Eve K.</span><span>222</span></div></div></div></div>
+      <div><div class="bh">Final</div><div class="bc"><div class="m"><div><span>Kyle L.</span><span>—</span></div></div></div></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="ct"><b>Survivor — Set 2</b><span class="pill">In progress</span></div>
+    <div class="lad" style="margin-top:8px">
+      <div class="lc"><div class="h"><span>G4</span><span>6→3</span></div><div class="r"><span>Ann</span><span>241</span></div><div class="r"><span>Kyle</span><span>233</span></div><div class="r"><span>Bob</span><span>220</span></div><div class="cut">CUT</div><div class="r o"><span>Eve</span><span>198</span></div><div class="r o"><span>Dan</span><span>187</span></div></div>
+      <div class="lc"><div class="h"><span>G5</span><span>3→3</span></div><div class="r"><span>Kyle</span><span>255</span></div><div class="r"><span>Ann</span><span>231</span></div><div class="r"><span>Bob</span><span>—</span></div></div>
+      <div class="lc f"><div class="h"><span>G6 final</span></div><div class="r g"><span>1st</span><span>$50</span></div><div class="r"><span>2nd</span><span>$30</span></div><div class="r"><span>3rd</span><span>$20</span></div></div>
+    </div>
+  </div>
+  <div class="nav"><div><i>⚙</i>Setup</div><div><i>🎳</i>Scores</div><div class="on"><i>💰</i>Pots</div><div><i>🏆</i>Totals</div></div>`;
+document.getElementById('row').innerHTML = themes.map(([cls, name, note]) =>
+  `<div class="col"><div class="label"><b>${name}</b><span>${note}</span></div><div class="phone"><div class="app ${cls}">${screen}</div></div></div>`).join('');
+</script>
+</body>
+</html>

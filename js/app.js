@@ -513,11 +513,11 @@
         const counts = {};
         p.ids.forEach(id => { const b = id.indexOf(':') > 0 ? id.split(':')[1] : id; counts[b] = (counts[b] || 0) + 1; });
         const who = Object.keys(counts).map(b => esc(nameOf(b)) + (counts[b] > 1 ? ` <span class="muted">×${counts[b]}</span>` : '')).join(', ');
-        return `<tr><td class="L">${p.ids.length > 1 ? 'T-' : ''}${placeName(p.place)}</td><td class="L">${who}</td><td class="mono">${p.score}</td><td><span class="badge b-win">${fmt(p.each)}${p.ids.length > 1 ? ' each' : ''}</span></td></tr>`;
+        return `<tr><td class="L">${p.ids.length > 1 ? 'T-' : ''}${placeName(p.place)}</td><td class="L">${who}</td><td><span class="sb">${p.score}</span></td><td><span class="badge b-win">${fmt(p.each)}${p.ids.length > 1 ? ' each' : ''}</span></td></tr>`;
       }).join('') +
       `</tbody></table></div>`;
   }
-  const status = r => r.complete ? `<span class="badge b-win">Final</span>` : `<span class="badge b-warn">In progress</span>`;
+  const status = r => r.complete ? `<span class="badge b-final">Final</span>` : `<span class="badge b-warn">In progress</span>`;
   // ref: 'n:<survivor index>' for Nationals, 'w:<pot index>' for weekend pots
   function survivorBody(r, amounts, ref) {
     // Elimination ladder: one column per game, ranked by that game's score,
