@@ -68,27 +68,44 @@
   // games: game indexes in order. Cut after every game except the last.
   // cut: 'half' (keep the top half) or a number (drop that many lowest).
   // Ties at the cut line all survive. Never cuts below keepMin (paid places).
-  LP.runSurvivor = function (entrants, games, scoreOf, cut, keepMin) {
+  // cut: 'half', a number (drop that many), 'auto' (half while `target` or more are
+  // left — default 8 — then 2 a game, then 1 once 5 or fewer) or 'manual' (only hand cuts).
+  // overrides[roundIndex] = {bowlerId: 'out' | 'in'} — hand cuts and reinstatements
+  // made by the admin, applied on top of the automatic cut.
+  LP.runSurvivor = function (entrants, games, scoreOf, cut, keepMin, overrides, target) {
     keepMin = keepMin || 1;
+    overrides = overrides || [];
     let alive = entrants.slice();
     const rounds = [];
     for (let i = 0; i < games.length - 1; i++) {
       const g = games[i];
-      const missing = alive.filter(id => !has(scoreOf(id, g)));
+      const ov = overrides[i] || {};
+      const handOut = alive.filter(id => ov[id] === 'out');
+      const missing = alive.filter(id => ov[id] !== 'out' && !has(scoreOf(id, g)));
       if (missing.length) {
-        rounds.push({ game: g, alive: alive.slice(), out: [], pending: true, missing });
+        rounds.push({ game: g, alive: alive.slice(), out: [], auto: [], pending: true, missing });
         return { rounds, alive, finalists: null, complete: false };
       }
-      let out = [];
-      if (alive.length > keepMin) {
-        const sorted = alive.slice().sort((a, b) => scoreOf(b, g) - scoreOf(a, g));
-        const keep = cut === 'half'
-          ? Math.max(keepMin, Math.ceil(alive.length / 2))
-          : Math.max(keepMin, alive.length - (Number(cut) || 1));
-        const line = scoreOf(sorted[keep - 1], g);
-        out = sorted.filter(id => scoreOf(id, g) < line);
+      const scored = alive.filter(id => ov[id] !== 'out');
+      let auto = [];
+      if (cut !== 'manual' && scored.length > keepMin) {
+        const sorted = scored.slice().sort((a, b) => scoreOf(b, g) - scoreOf(a, g));
+        let keep;
+        if (cut === 'half') keep = Math.ceil(scored.length / 2);
+        else if (cut === 'auto') {
+          // Kyle's rule: big field → cut half; small field → 2 a game, then 1.
+          const big = target || 8;
+          const n = scored.length;
+          keep = n >= big ? Math.ceil(n / 2) : (n >= 6 ? n - 2 : n - 1);
+        } else keep = scored.length - (Number(cut) || 1);
+        keep = Math.max(keepMin, keep);
+        if (keep < scored.length) {
+          const line = scoreOf(sorted[keep - 1], g);
+          auto = sorted.filter(id => scoreOf(id, g) < line);
+        }
       }
-      rounds.push({ game: g, alive: alive.slice(), out, pending: false });
+      const out = handOut.concat(auto.filter(id => ov[id] !== 'in'));
+      rounds.push({ game: g, alive: alive.slice(), out, auto, pending: false });
       alive = alive.filter(id => out.indexOf(id) < 0);
     }
     const last = games[games.length - 1];
@@ -299,14 +316,14 @@
       const games = range(sv * 3, 3);
       const entrants = sv === 0 ? all : full;
       const amounts = sv === 0 ? A.svTeam : A.svSet;
-      const run = LP.runSurvivor(entrants, games, score, 'half', amounts.length);
+      const run = LP.runSurvivor(entrants, games, score, 'half', amounts.length, (cfg.svOverrides || [])[sv]);
       const fin = run.finalists ? LP.payPlaces(run.finalists.map(id => ({ id, score: score(id, run.finalGame) })), amounts) : { pay: {}, places: [] };
       pots.push({ key: 'sv' + sv, group: 'Survivor', name: names[sv] + ' survivor', set: sv, games, amounts, run,
         pay: run.complete ? fin.pay : {}, places: fin.places, complete: run.complete });
     }
     {
       const games = range(0, 9);
-      const run = LP.runSurvivor(full, games, score, 1, A.sv9.length);
+      const run = LP.runSurvivor(full, games, score, 1, A.sv9.length, (cfg.svOverrides || [])[3]);
       const fin = run.finalists ? LP.payPlaces(run.finalists.map(id => ({ id, score: score(id, 8) })), A.sv9) : { pay: {}, places: [] };
       pots.push({ key: 'sv3', group: 'Survivor', name: names[3] + ' survivor', games, amounts: A.sv9, run,
         pay: run.complete ? fin.pay : {}, places: fin.places, complete: run.complete });
@@ -380,7 +397,7 @@
       const r = LP.payPlaces(entrants.map(id => ({ id, score: tot(id) })), split.amounts);
       Object.assign(out, { pay: r.pay, places: r.places, complete: entrants.length > 0 && entrants.every(allIn) });
     } else if (pot.type === 'survivor') {
-      const run = LP.runSurvivor(entrants, games, score, pot.cut || 'half', split.amounts.length);
+      const run = LP.runSurvivor(entrants, games, score, pot.cut || 'auto', split.amounts.length, pot.overrides, pot.bigField || 8);
       const fin = run.finalists ? LP.payPlaces(run.finalists.map(id => ({ id, score: score(id, run.finalGame) })), split.amounts) : { pay: {}, places: [] };
       Object.assign(out, { run, pay: run.complete ? fin.pay : {}, places: fin.places, complete: run.complete });
     }

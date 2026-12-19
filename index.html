@@ -143,6 +143,24 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px;}
 .modal h3{font-family:var(--display);font-size:22px;font-weight:700;margin-bottom:10px;}
 .toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--surface3);border:1px solid var(--border);border-radius:10px;padding:9px 14px;font-size:14px;z-index:400;display:none;}
 .toast.show{display:block;}
+
+.bk-wrap{overflow-x:auto;margin:6px -4px 14px;padding:0 4px 4px;}
+.bk{display:grid;grid-template-columns:1.1fr 1fr .95fr;gap:16px;min-width:440px;}
+.bk > div{min-width:0;}
+.bk-col{display:flex;flex-direction:column;justify-content:space-around;gap:8px;}
+.bk-head{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;text-align:center;margin-bottom:2px;}
+.bk-pair{position:relative;display:flex;flex-direction:column;justify-content:space-around;gap:8px;flex:1;}
+.bk-pair::after{content:'';position:absolute;right:-10px;top:25%;bottom:25%;width:9px;border:2px solid var(--border);border-left:none;border-radius:0 6px 6px 0;}
+.bk-m{position:relative;background:var(--surface2);border:1px solid var(--border);border-radius:8px;font-size:13px;overflow:hidden;}
+.bk-col.c2 .bk-m::before,.bk-col.c3 .bk-m::before{content:'';position:absolute;left:-9px;top:50%;width:8px;border-top:2px solid var(--border);}
+.bk-p{display:flex;justify-content:space-between;gap:6px;padding:5px 8px;min-height:28px;align-items:center;}
+.bk-p + .bk-p{border-top:1px solid var(--border);}
+.bk-p .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.bk-p .sc{font-family:var(--display);font-size:15px;font-variant-numeric:tabular-nums;}
+.bk-p.w{color:var(--success);font-weight:600;background:rgba(76,217,144,.07);}
+.bk-p.l{opacity:.45;}
+.bk-p.bye{color:var(--muted);font-style:italic;}
+.bk-title{display:flex;align-items:center;gap:8px;font-weight:600;font-size:13px;color:var(--accent2);margin:12px 0 4px;}
 @media (max-width:420px){ .hero h1{font-size:36px;} .tbl td input[type=number]{width:56px;} .tbl td select.tenth{width:56px;} }
 </style>
 </head>

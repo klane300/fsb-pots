@@ -130,4 +130,18 @@ t('weekend pots: pool, invested, rounding', () => {
   const all = LP.computeSession(Object.assign({}, s, { pots: [{ id: 'x', type: 'highGame', games: [0, 1, 2], entry: 5, entrants: ['a', 'b', 'c'] }] }));
   assert.strictEqual(all.invested.a, 5); assert.strictEqual(all.won.b, 10);
 });
+
+t('auto cut: half when big, 2 then 1 when small', () => {
+  const ids = Array.from({ length: 20 }, (_, i) => 'p' + i);
+  const m = {}; ids.forEach((id, i) => m[id] = Array(9).fill(150 + i));
+  const r = LP.runSurvivor(ids, [0,1,2,3,4,5,6,7,8], sc(m), 'auto', 3, [], 8);
+  assert.deepStrictEqual(r.rounds.slice(0, 5).map(x => x.alive.length - x.out.length), [10, 5, 4, 3, 3]);
+});
+t('hand cuts and reinstatements', () => {
+  const m = { a: [200, 200, 200], b: [190, 190, 190], c: [150, 150, 150], d: [100, 100, 100] };
+  const r = LP.runSurvivor(['a','b','c','d'], [0,1,2], sc(m), 'half', 1, [{ d: 'in', a: 'out' }]);
+  assert.deepStrictEqual(r.rounds[0].out, ['a']); assert.deepStrictEqual(r.rounds[0].auto, ['d']);
+  const r2 = LP.runSurvivor(['a','b','c'], [0,1,2], (id,g) => id === 'c' && g === 0 ? 0 : sc(m)(id,g), 'manual', 1, [{ c: 'out' }]);
+  assert.ok(!r2.rounds[0].pending); assert.deepStrictEqual(r2.rounds[0].out, ['c']);
+});
 console.log('All ' + pass + ' engine checks passed');

@@ -111,12 +111,14 @@
       n.svNames = fixLen(n.svNames, 4, '').map((v, i) => v || NAT_NAMES[i]);
       n.mystery = fixLen(n.mystery, 3, null);
       n.teamOnly = n.teamOnly || {};
+      n.svOverrides = fixLen(n.svOverrides, 4, null).map(o => toArr(o).map(r => r || {}));
       n.rounding = 5;
     }
     s.pots = toArr(s.pots).filter(Boolean).map(p => {
       p.games = toArr(p.games).map(Number);
       p.entrants = toArr(p.entrants).filter(Boolean);
       p.pcts = toArr(p.pcts).map(Number).filter(v => !isNaN(v));
+      if (p.type === 'survivor') p.overrides = toArr(p.overrides).map(r => r || {});
       if (p.type === 'brackets') {
         p.entries = p.entries || {};
         p.brackets = toArr(p.brackets).filter(Boolean).map(b => ({ slots: fixLen(b.slots, 8, null), dropped: !!b.dropped }));
@@ -397,8 +399,11 @@
         ${adm ? `<button class="btn btn-xs btn-danger" data-act="del-pot" data-i="${i}">Remove</button>` : ''}</div>`;
     h += `<div class="grid2"><div class="field"><span>Entry ($${p.type === 'brackets' ? ' per bracket' : ''})</span><input type="number" id="p-entry-${p.id}" data-ch="pot" data-i="${i}" data-k="entry" value="${p.entry}" ${dis} /></div>`;
     if (p.type !== 'brackets') h += `<div class="field"><span>Payout % by place</span><input type="text" id="p-pcts-${p.id}" data-ch="pot" data-i="${i}" data-k="pcts" value="${r.pcts.join('/')}" ${dis} /></div>`;
-    if (p.type === 'survivor') h += `<div class="field"><span>Cut after each game</span><select id="p-cut-${p.id}" data-ch="pot" data-i="${i}" data-k="cut" ${dis}>
-        ${[['half', 'Bottom half'], ['1', 'Lowest 1'], ['2', 'Lowest 2'], ['3', 'Lowest 3']].map(([v, l]) => `<option value="${v}" ${String(p.cut) === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>`;
+    if (p.type === 'survivor') {
+      h += `<div class="field"><span>Cut after each game</span><select id="p-cut-${p.id}" data-ch="pot" data-i="${i}" data-k="cut" ${dis}>
+        ${[['auto', 'Auto — half when big, 1–2 when small'], ['half', 'Bottom half'], ['1', 'Lowest 1'], ['2', 'Lowest 2'], ['3', 'Lowest 3'], ['manual', 'By hand only']].map(([v, l]) => `<option value="${v}" ${String(p.cut || 'auto') === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>`;
+      if ((p.cut || 'auto') === 'auto') h += `<div class="field"><span>Cut half while this many or more are left</span><input type="number" min="3" id="p-big-${p.id}" data-ch="pot" data-i="${i}" data-k="bigField" value="${p.bigField || 8}" ${dis} /></div>`;
+    }
     h += `</div>`;
     if (p.type !== 'brackets') {
       h += `<div class="xs muted mt8">Pays ${r.amounts.map(fmt).join(' / ')}${r.remainder ? ` · ${fmt(r.remainder)} left after rounding` : ''}</div>`;
@@ -433,9 +438,11 @@
       h += `<div class="small">${auto ? 'Suggested for ' + live + ' brackets: ' : 'Your payout: '}<b>${r.pcts.length} place${r.pcts.length === 1 ? '' : 's'}</b> — ${r.amounts.map((a, k) => `${k + 1}${['st', 'nd', 'rd'][k] || 'th'} ${fmt(a)}`).join(', ')}${r.remainder ? ` <span class="muted">(${fmt(r.remainder)} left after rounding)</span>` : ''}</div>`;
       if (adm) h += `<div class="row mt8"><input type="text" id="bp-${p.id}" data-ch="pot" data-i="${i}" data-k="pcts" value="${r.pcts.join('/')}" style="max-width:220px" title="Percent per place, e.g. 50/30/20" />
         ${auto ? '<span class="xs muted">Edit to override</span>' : `<button class="btn btn-xs" data-act="bp-auto" data-i="${i}">Use suggestion</button>`}</div>`;
-      h += `<div class="set-label">Brackets</div><div class="pairs">` + p.brackets.map((b, k) => `<div class="pair" style="${b.dropped ? 'opacity:.45' : ''}">
-        <div><b>#${k + 1}</b>${adm ? `<button class="btn btn-xs ${b.dropped ? '' : 'btn-danger'}" data-act="drop-bracket" data-i="${i}" data-k="${k}">${b.dropped ? 'Restore' : 'Drop + refund'}</button>` : ''}</div>
-        ${b.slots.map(id => `<div class="${id ? '' : 'muted'}">${id ? esc(nameOf(id)) : 'bye'}</div>`).join('')}</div>`).join('') + `</div>`;
+      h += `<div class="set-label">Brackets</div>`;
+      p.brackets.forEach((b, k) => {
+        h += bracketTree(p, k, null);
+        if (adm) h += `<button class="btn btn-xs ${b.dropped ? '' : 'btn-danger'}" data-act="drop-bracket" data-i="${i}" data-k="${k}">${b.dropped ? 'Restore bracket #' + (k + 1) : 'Drop bracket #' + (k + 1) + ' + refund'}</button>`;
+      });
     }
     h += `<details class="mt12"><summary>Default payout places by bracket count</summary>${bracketTableEditor()}</details>`;
     return h;
@@ -500,13 +507,24 @@
       `</tbody></table></div>`;
   }
   const status = r => r.complete ? `<span class="badge b-win">Final</span>` : `<span class="badge b-warn">In progress</span>`;
-  function survivorBody(r, amounts) {
+  // ref: 'n:<survivor index>' for Nationals, 'w:<pot index>' for weekend pots
+  function survivorBody(r, amounts, ref) {
     let h = '';
-    const run = r.run;
-    run.rounds.forEach(rd => {
+    const run = r.run, adm = isAdmin(), sc = LP.scoreFn(App.s);
+    const ov = k => { const o = ref[0] === 'n' ? App.s.nationals.svOverrides[+ref.slice(2)] : App.s.pots[+ref.slice(2)].overrides; return (o && o[k]) || {}; };
+    run.rounds.forEach((rd, k) => {
       if (rd.pending) h += `<div class="small mb8">After G${rd.game + 1}: <span class="muted">waiting on ${rd.missing.length} score${rd.missing.length === 1 ? '' : 's'} (${rd.missing.slice(0, 6).map(id => esc(nameOf(id))).join(', ')}${rd.missing.length > 6 ? '…' : ''})</span></div>`;
       else h += `<div class="small mb8">After G${rd.game + 1}: ${rd.out.length ? `<span class="bad">out — ${rd.out.map(id => esc(nameOf(id))).join(', ')}</span>` : '<span class="muted">nobody cut</span>'} · <span class="muted">${rd.alive.length - rd.out.length} left</span></div>`;
+      if (adm) {
+        const o = ov(k);
+        const list = rd.alive.slice().sort((a, b) => sc(b, rd.game) - sc(a, rd.game));
+        h += `<div class="chips mb8">` + list.map(id => {
+          const out = rd.out.indexOf(id) >= 0, hand = !!o[id];
+          return `<span class="chip pick ${out ? '' : 'on'}" style="${out ? 'border-color:rgba(245,90,90,.5);opacity:.75' : ''}" data-act="sv-toggle" data-ref="${ref}" data-r="${k}" data-id="${id}" title="${out ? 'Tap to keep in' : 'Tap to cut'}">${out ? '✕ ' : ''}${esc(nameOf(id))} <span class="muted">${sc(id, rd.game) || '—'}</span>${hand ? ' <span class="xs" style="color:var(--warning)">hand</span>' : ''}</span>`;
+        }).join('') + `</div>`;
+      }
     });
+    if (adm && run.rounds.length) h += `<div class="xs muted mb8">Tap a bowler to cut or keep them in by hand. Tap again to go back to the automatic cut.</div>`;
     if (run.finalists) {
       h += `<div class="set-label">G${run.finalGame + 1} final — ${run.finalists.length} bowler${run.finalists.length === 1 ? '' : 's'} · pays ${amounts.map(fmt).join(' / ')}</div>`;
       h += r.places.length ? placesTable(r.places, 'G' + (run.finalGame + 1)) : `<div class="small muted">${run.finalists.map(id => esc(nameOf(id))).join(', ')}</div>`;
@@ -544,7 +562,7 @@
     } else if (group === 'Survivor') {
       pots.forEach(p => {
         h += `<div class="card"><div class="card-title"><span class="grow">${esc(p.name)} · ${gamesLabel(p.games)} · ${p.amounts.map(fmt).join(' / ')}</span>${status(p)}</div>
-          <div class="xs muted mb8">${p.key === 'sv3' ? 'Lowest score cut after each of G1–G8' : 'Bottom half cut after the first two games'}; ties at the cut line stay in.</div>${survivorBody(p, p.amounts)}</div>`;
+          <div class="xs muted mb8">${p.key === 'sv3' ? 'Lowest score cut after each of G1–G8' : 'Bottom half cut after the first two games'}; ties at the cut line stay in.</div>${survivorBody(p, p.amounts, 'n:' + p.key.slice(2))}</div>`;
       });
     } else {
       pots.forEach(p => {
@@ -568,38 +586,55 @@
         <div class="xs muted">${TYPE_LABEL[p.type]} · ${gamesLabel(p.games)} · pool ${fmt(r.pool)} · pays ${r.amounts.map(fmt).join(' / ') || '—'}</div></div>${status(r)}</div>`;
       if (p.type === 'highGame') h += placesTable(r.places, 'Best game');
       else if (p.type === 'highSeries') h += placesTable(r.places, 'Series');
-      else if (p.type === 'survivor') h += survivorBody(r, r.amounts);
+      else if (p.type === 'survivor') h += survivorBody(r, r.amounts, 'w:' + App.s.pots.indexOf(p === r.pot ? App.s.pots.find(x => x.id === p.id) : p));
       else h += bracketsBody(r);
       h += `</div>`;
     });
     return h;
   }
+  // A classic bracket tree for one 8-slot bracket: G1 matchups → G2 → final.
+  function bracketTree(pot, k, res) {
+    const b = pot.brackets[k], g = pot.games, sc = LP.scoreFn(App.s);
+    const row = (id, game, winners, opts) => {
+      if (!id) return `<div class="bk-p bye"><span class="nm">bye</span></div>`;
+      const v = game == null ? '' : (opts && opts.bye ? 'bye' : (sc(id, game) || ''));
+      const cls = winners ? (winners.indexOf(id) >= 0 ? 'w' : 'l') : '';
+      return `<div class="bk-p ${cls}"><span class="nm">${esc(nameOf(id))}</span><span class="sc">${v}</span></div>`;
+    };
+    const tbd = n => Array.from({ length: n }, () => `<div class="bk-p"><span class="nm muted">—</span></div>`).join('');
+    // Column 1: G1 pairs, grouped two matches per connector
+    const m1 = LP.range(0, 4).map(p => {
+      const m = res && res.r1[p];
+      const players = [b.slots[p * 2], b.slots[p * 2 + 1]];
+      const winners = m && !m.pending && m.players.length > 1 ? m.winners : null;
+      const onlyOne = players.filter(Boolean).length === 1;
+      return `<div class="bk-m">${players.map(id => row(id, res ? g[0] : null, winners, { bye: onlyOne })).join('')}</div>`;
+    });
+    // Column 2: G2, each half's G1 winners
+    const m2 = [0, 1].map(h => {
+      const m = res && res.r2[h];
+      if (!m || m.pending || !m.players) return `<div class="bk-m">${tbd(2)}</div>`;
+      const winners = m.players.length > 1 ? m.winners : null;
+      return `<div class="bk-m">${m.players.length ? m.players.map(id => row(id, g[1], winners, { bye: m.players.length === 1 })).join('') : tbd(1)}</div>`;
+    });
+    // Column 3: who this bracket sends to the combined G3 final
+    const fin = res && res.finalists;
+    const m3 = `<div class="bk-m">${fin ? (fin.length ? fin.map(id => row(id, g[2], null)).join('') : tbd(1)) : tbd(2)}</div>`;
+    return `<div class="bk-title">Bracket #${k + 1}${b.dropped ? ' <span class="badge b-out">Dropped — refunded</span>' : ''}</div>
+      <div class="bk-wrap" style="${b.dropped ? 'opacity:.45' : ''}"><div class="bk">
+        <div><div class="bk-head">G${g[0] + 1}</div><div class="bk-col c1" style="height:calc(100% - 18px)"><div class="bk-pair">${m1[0]}${m1[1]}</div><div class="bk-pair">${m1[2]}${m1[3]}</div></div></div>
+        <div><div class="bk-head">G${g[1] + 1}</div><div class="bk-col c2" style="height:calc(100% - 18px)"><div class="bk-pair">${m2[0]}${m2[1]}</div></div></div>
+        <div><div class="bk-head">Final G${g[2] + 1}</div><div class="bk-col c3" style="height:calc(100% - 18px)">${m3}</div></div>
+      </div></div>`;
+  }
+
   function bracketsBody(r) {
     const p = r.pot, sc = LP.scoreFn(App.s);
     if (!p.brackets.length) return `<div class="small muted">Not drawn yet. Add entries and draw in Setup.</div>`;
     let h = `<div class="set-label">Combined final — G${p.games[2] + 1} · ${r.finalEntries.length} in</div>`;
     h += r.finalReady ? placesTable(r.places, 'G' + (p.games[2] + 1)) : `<div class="small muted">Waiting on G${p.games[0] + 1}–G${p.games[1] + 1} results.</div>`;
-    h += `<details class="mt12"><summary>Bracket details</summary>`;
-    p.brackets.forEach((b, k) => {
-      const res = r.resolved[k];
-      if (!res) { h += `<div class="set-label">#${k + 1} — dropped, refunded</div>`; return; }
-      h += `<div class="set-label">#${k + 1}</div><div class="pairs">`;
-      res.r1.forEach(m => {
-        h += `<div class="pair">` + (m.players.length ? m.players.map(id => {
-          const w = m.winners && m.winners.indexOf(id) >= 0;
-          return `<div class="${m.winners ? (w ? 'w' : 'l') : ''}"><span>${esc(nameOf(id))}</span><span class="mono">${m.bye ? 'bye' : (sc(id, p.games[0]) || '—')}</span></div>`;
-        }).join('') : `<div class="muted">empty</div>`) + `</div>`;
-      });
-      h += `</div><div class="pairs mt8">`;
-      res.r2.forEach(m => {
-        h += `<div class="pair">` + (m.players ? (m.players.length ? m.players.map(id => {
-          const w = m.winners && m.winners.indexOf(id) >= 0;
-          return `<div class="${m.winners ? (w ? 'w' : 'l') : ''}"><span>${esc(nameOf(id))}</span><span class="mono">${m.bye ? 'adv' : (sc(id, p.games[1]) || '—')}</span></div>`;
-        }).join('') : `<div class="muted">empty</div>`) : `<div class="muted">waiting on G${p.games[0] + 1}</div>`) + `</div>`;
-      });
-      h += `</div>`;
-    });
-    return h + `</details>`;
+    p.brackets.forEach((b, k) => { h += bracketTree(p, k, r.resolved[k]); });
+    return h;
   }
 
   function viewTotals(R) {
@@ -673,7 +708,7 @@
       const where = len === 3 ? 'Set ' + (st / 3 + 1) : gamesLabel(games);
       const pot = { id: uid('p'), type, name: `${len === 3 || type === 'brackets' ? '' : len + '-game '}${TYPE_LABEL[type].toLowerCase()} — ${where}`.replace(/^./, c => c.toUpperCase()),
         games, entry, entrants: type === 'brackets' ? [] : s.bowlers.map(b => b.id), pcts: [], allIn: type !== 'brackets' };
-      if (type === 'survivor') { pot.cut = len === 3 ? 'half' : (len === 6 ? '2' : '1'); }
+      if (type === 'survivor') { pot.cut = 'auto'; pot.bigField = 8; pot.overrides = []; }
       if (type === 'brackets') { pot.entries = {}; pot.brackets = []; }
       s.pots.push(pot);
     }));
@@ -701,6 +736,7 @@
         if (k === 'name') p.name = el.value.trim() || p.name;
         else if (k === 'entry') p.entry = Math.max(0, Number(el.value) || 0);
         else if (k === 'cut') p.cut = el.value;
+        else if (k === 'bigField') p.bigField = Math.max(3, parseInt(el.value, 10) || 8);
         else if (k === 'pcts') { const v = parsePcts(el.value); p.pcts = v; const t = v.reduce((a, b) => a + b, 0); if (v.length && t !== 100) toast('Places add up to ' + t + '%'); }
       });
     } else if (ch === 'bentry') {
@@ -750,6 +786,19 @@
       if (p.brackets.length && !confirm('Redraw all brackets? The current draw is replaced.')) return;
       commit(s => { const pot = s.pots[Number(el.dataset.i)]; pot.brackets = LP.drawBrackets(pot.entries, 8); pot.pcts = []; });
       toast('Brackets drawn');
+    },
+    'sv-toggle': el => {
+      const ref = el.dataset.ref, k = Number(el.dataset.r), id = el.dataset.id;
+      const R = LP.computeSession(App.s);
+      const pot = ref[0] === 'n' ? R.pots.find(p => p.key === 'sv' + ref.slice(2)) : R.pots[+ref.slice(2)];
+      const rd = pot.run.rounds[k];
+      const isOut = rd.out.indexOf(id) >= 0;
+      commit(s => {
+        let arr = ref[0] === 'n' ? s.nationals.svOverrides[+ref.slice(2)] : s.pots[+ref.slice(2)].overrides;
+        if (!arr) { arr = []; if (ref[0] === 'n') s.nationals.svOverrides[+ref.slice(2)] = arr; else s.pots[+ref.slice(2)].overrides = arr; }
+        const o = arr[k] = arr[k] || {};
+        if (o[id]) delete o[id]; else o[id] = isOut ? 'in' : 'out';
+      });
     },
     'bp-auto': el => commit(s => { s.pots[Number(el.dataset.i)].pcts = []; }),
     'drop-bracket': el => commit(s => { const b = s.pots[Number(el.dataset.i)].brackets[Number(el.dataset.k)]; b.dropped = !b.dropped; }),
